@@ -251,7 +251,164 @@
     </div>
   </div>
 
+  <!-- Export Data Modal (Excel .xlsx / CSV / Clipboard) -->
+  <div id="export-modal" class="modal-backdrop" style="display:none" onclick="if(event.target===this)closeExportModal()">
+    <div class="modal-dialog export-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-header-icon excel">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2l2 3 2-3h2"/><path d="M8 17h8"/></svg>
+          </div>
+          <div>
+            <h3>Export Financial Data · នាំចេញទិន្នន័យ</h3>
+            <span class="modal-subtitle">Download formatted spreadsheets or copy to clipboard</span>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeExportModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="export-stats-banner" class="export-stats-banner"></div>
+
+        <div class="form-group">
+          <label>Export Format · ទម្រង់ឯកសារ</label>
+          <div class="export-format-grid">
+            <button type="button" class="export-format-card active" data-format="xlsx" onclick="selectExportFormat('xlsx')">
+              <div class="export-format-top">
+                <span class="export-badge xlsx">.XLSX</span>
+                <span class="export-rec-pill">Recommended</span>
+              </div>
+              <span class="export-format-name">Excel Workbook</span>
+              <span class="export-format-desc">Multi-sheet workbook (Summary, Transactions, Overview)</span>
+            </button>
+            <button type="button" class="export-format-card" data-format="csv" onclick="selectExportFormat('csv')">
+              <div class="export-format-top">
+                <span class="export-badge csv">.CSV</span>
+              </div>
+              <span class="export-format-name">CSV Spreadsheet</span>
+              <span class="export-format-desc">UTF-8 BOM CSV with Khmer support for Excel &amp; Sheets</span>
+            </button>
+            <button type="button" class="export-format-card" data-format="tsv" onclick="selectExportFormat('tsv')">
+              <div class="export-format-top">
+                <span class="export-badge tsv">TSV</span>
+              </div>
+              <span class="export-format-name">Copy to Clipboard</span>
+              <span class="export-format-desc">Instant paste directly into Excel or Google Sheets</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-6" id="export-scope-group">
+            <label>Data Scope · ទិន្នន័យ</label>
+            <select id="export-scope" onchange="updateExportPreview()">
+              <option value="all">All Pay Periods · គ្រប់ខែទាំងអស់</option>
+              <option value="current">Current Pay Period Only · ខែបច្ចុប្បន្ន</option>
+            </select>
+          </div>
+          <div class="form-group col-6" id="export-csv-target-group" style="display:none;">
+            <label>CSV Sheet · តារាង</label>
+            <select id="export-csv-target" onchange="updateExportPreview()">
+              <option value="summary">Summary Matrix</option>
+              <option value="transactions">Transactions Log</option>
+            </select>
+          </div>
+          <div class="form-group col-6" id="export-filename-group">
+            <label>File Name · ឈ្មោះឯកសារ</label>
+            <input id="export-filename" type="text" maxlength="60" placeholder="Waypoint_Budget">
+          </div>
+        </div>
+
+        <div id="export-sheets-options" class="export-checklist">
+          <label class="export-check-item">
+            <input type="checkbox" id="exp-inc-summary" checked>
+            <span>Summary Matrix Sheet</span>
+          </label>
+          <label class="export-check-item">
+            <input type="checkbox" id="exp-inc-expenses" checked>
+            <span>Expense Breakdown Sheet</span>
+          </label>
+          <label class="export-check-item">
+            <input type="checkbox" id="exp-inc-tx" checked>
+            <span>Transactions Log Sheet</span>
+          </label>
+          <label class="export-check-item">
+            <input type="checkbox" id="exp-inc-overview" checked>
+            <span>Overview &amp; Settings Sheet</span>
+          </label>
+        </div>
+
+        <div id="export-msg" class="form-msg"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeExportModal()">Cancel</button>
+        <button class="btn btn-success" id="export-submit-btn" onclick="executeExport()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span id="export-submit-label">Download Excel (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Expense Report & Auto 2nd-of-Month Alert Modal -->
+  <div id="monthly-report-modal" class="modal-backdrop" style="display:none;z-index:150;" onclick="if(event.target===this)closeMonthlyReportModal(false)">
+    <div class="modal-dialog report-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-header-icon warning">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </div>
+          <div>
+            <div class="report-title-row">
+              <h3>Monthly Expense Report · របាយការណ៍ចំណាយ</h3>
+              <span id="monthly-report-auto-badge" class="report-auto-badge" style="display:none;">Auto Alert · 2nd</span>
+            </div>
+            <span id="monthly-report-subtitle" class="modal-subtitle">Full breakdown of what exactly was spent</span>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeMonthlyReportModal(false)">&times;</button>
+      </div>
+      <div class="modal-body" id="monthly-report-body"></div>
+      <div class="modal-footer report-modal-footer">
+        <button class="btn btn-ghost" onclick="closeMonthlyReportModal(true)">Done / Dismiss</button>
+        <div class="report-footer-actions">
+          <button class="btn btn-ghost" onclick="exportMonthlyReportCsv()">Download CSV</button>
+          <button class="btn btn-success" onclick="exportMonthlyReportXlsx()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>Export Report (.xlsx)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom App Alert / Confirm / Prompt Dialog -->
+  <div id="ui-dialog-modal" class="modal-backdrop" style="display:none;z-index:200;" onclick="if(event.target===this)resolveUiDialog(false)">
+    <div class="modal-dialog ui-dialog-box">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div id="ui-dialog-icon" class="modal-header-icon info"></div>
+          <h3 id="ui-dialog-title">Notice</h3>
+        </div>
+        <button class="close-btn" onclick="resolveUiDialog(false)">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="ui-dialog-message" class="ui-dialog-message"></p>
+        <div id="ui-dialog-input-wrap" class="form-group" style="display:none;margin-top:14px;margin-bottom:0;">
+          <textarea id="ui-dialog-input" rows="4" style="font-family:monospace;font-size:12px;" placeholder="Paste JSON backup here..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="ui-dialog-cancel" onclick="resolveUiDialog(false)">Cancel</button>
+        <button class="btn btn-primary" id="ui-dialog-confirm" onclick="resolveUiDialog(true)">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/app.js"></script>

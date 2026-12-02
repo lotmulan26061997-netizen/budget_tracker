@@ -1,5 +1,5 @@
 // sw.js — Waypoint Budget Service Worker for PWA
-const CACHE_NAME = 'waypoint-v2';
+const CACHE_NAME = 'waypoint-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

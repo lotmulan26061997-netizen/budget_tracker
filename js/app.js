@@ -314,12 +314,18 @@ function vDashboard() {
         <h1>Dashboard · ផ្ទាំងគ្រប់គ្រង</h1>
         <div class="subtitle">Pay period: ${fd(pd(per))} → ${fd(pd(per + 1))} (${dd(per)} days)</div>
       </div>
-      <div class="period-control-bar">
-        <button class="period-nav-btn" onclick="changePeriod(-1)" ${per <= 0 ? "disabled" : ""}>&larr; Prev</button>
-        <select class="period-select" onchange="per=+this.value;draw()">
-          ${Array.from({ length: S.s.n }, (_, i) => `<option value="${i}" ${i === per ? "selected" : ""}>${fd(pd(i))} → ${fd(pd(i + 1))}</option>`).join("")}
-        </select>
-        <button class="period-nav-btn" onclick="changePeriod(1)" ${per >= S.s.n - 1 ? "disabled" : ""}>Next &rarr;</button>
+      <div class="page-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openMonthlyReportModal(per, false)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+          <span>Expense Report</span>
+        </button>
+        <div class="period-control-bar">
+          <button class="period-nav-btn" onclick="changePeriod(-1)" ${per <= 0 ? "disabled" : ""}>&larr; Prev</button>
+          <select class="period-select" onchange="per=+this.value;draw()">
+            ${Array.from({ length: S.s.n }, (_, i) => `<option value="${i}" ${i === per ? "selected" : ""}>${fd(pd(i))} → ${fd(pd(i + 1))}</option>`).join("")}
+          </select>
+          <button class="period-nav-btn" onclick="changePeriod(1)" ${per >= S.s.n - 1 ? "disabled" : ""}>Next &rarr;</button>
+        </div>
       </div>
     </div>
 
@@ -631,7 +637,13 @@ function vTransactions() {
         <h1>All Transactions · ប្រតិបត្តិការទាំងអស់</h1>
         <div class="subtitle">Complete log of all income, expenses, and savings deposits</div>
       </div>
-      <button class="btn btn-primary" onclick="openAddModal()">+ Add Transaction</button>
+      <div class="page-actions">
+        <button class="btn btn-success" onclick="openExportModal('xlsx')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          <span>Export Excel</span>
+        </button>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Transaction</button>
+      </div>
     </div>
     <div class="card">
       <div class="card-header">
@@ -666,7 +678,10 @@ function vSummary() {
     r.c.forEach((v, k) => (T.c[k] += v));
   });
   const totalSav = T.inc - T.out;
-  const totalPct = T.inc ? totalSav / T.inc : 0;
+  const totalRem = totalSav - T.dep;
+  const totalPct = T.inc ? totalRem / T.inc : 0;
+  const totalTg = (T.inc * S.s.target) / 100;
+  const totalVs = totalRem - totalTg;
 
   return `
     <div class="page-header">
@@ -674,7 +689,20 @@ function vSummary() {
         <h1>Financial Summary · សង្ខេបហិរញ្ញវត្ថុ</h1>
         <div class="subtitle">Multi-period breakdown across all categories and savings rates</div>
       </div>
-      <button class="btn btn-ghost" onclick="tsv()">Copy for Excel (TSV)</button>
+      <div class="page-actions">
+        <button class="btn btn-ghost" onclick="openMonthlyReportModal(per, false)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+          <span>Expense Report</span>
+        </button>
+        <button class="btn btn-ghost" onclick="tsv()">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span>Copy TSV</span>
+        </button>
+        <button class="btn btn-success" onclick="openExportModal('xlsx')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          <span>Export Excel (.xlsx)</span>
+        </button>
+      </div>
     </div>
 
     <!-- Overall Metrics -->
@@ -688,12 +716,18 @@ function vSummary() {
         <div class="metric-value spent">${$(T.out)}</div>
       </div>
       <div class="metric-card">
-        <span class="metric-label">TOTAL SAVINGS</span>
-        <div class="metric-value ${totalSav < 0 ? "negative" : "income"}">${$(totalSav)}</div>
+        <span class="metric-label">REMAINING · នៅសល់</span>
+        <div class="metric-value ${totalRem < 0 ? "negative" : "income"}">${$(totalRem)}</div>
+        <div class="metric-sub">
+          <span>Saved: ${$(T.dep)} · Net: ${$(totalSav)}</span>
+        </div>
       </div>
       <div class="metric-card">
-        <span class="metric-label">OVERALL SAVINGS RATE</span>
+        <span class="metric-label">OVERALL RATE</span>
         <div class="metric-value ${totalPct * 100 >= S.s.target ? "income" : "negative"}">${(totalPct * 100).toFixed(1)}%</div>
+        <div class="metric-sub">
+          <span>Target: ${S.s.target}%</span>
+        </div>
       </div>
     </div>
 
@@ -708,13 +742,13 @@ function vSummary() {
             <th>Income</th>
             ${OUT_KEYS.map((k) => `<th>${k}<br><span style="font-size:10px;opacity:0.7;">${CAT_META[k].kh}</span></th>`).join("")}
             <th>Total Spent</th>
-            <th>Savings</th>
+            <th>Net (Inc-Spent)</th>
+            <th>Deposited</th>
+            <th>Remaining</th>
             <th>%</th>
             <th>Target</th>
             <th>vs Target</th>
             <th>Cumulative</th>
-            <th>Deposited</th>
-            <th>To Deposit</th>
           </tr>
         </thead>
         <tbody>
@@ -728,12 +762,12 @@ function vSummary() {
               ${r.c.map((v) => `<td>${v ? $(v) : "-"}</td>`).join("")}
               <td>${$(r.out)}</td>
               <td class="${r.sav >= 0 ? "p-text" : "n-text"}">${$(r.sav)}</td>
+              <td>${r.dep ? $(r.dep) : "-"}</td>
+              <td class="${r.rem >= 0 ? "p-text" : "n-text"}">${$(r.rem)}</td>
               <td>${(r.pct * 100).toFixed(1)}%</td>
               <td>${$(r.tg)}</td>
               <td class="${r.vs >= 0 ? "p-text" : "n-text"}">${Math.abs(r.vs) < 0.005 ? "-" : $(r.vs)}</td>
               <td>${$(r.cum)}</td>
-              <td>${r.dep ? $(r.dep) : "-"}</td>
-              <td class="${r.gap >= 0 ? "p-text" : "n-text"}">${$(r.gap)}</td>
             </tr>
           `
           ).join("")}
@@ -743,12 +777,12 @@ function vSummary() {
             ${T.c.map((v) => `<td>${$(v)}</td>`).join("")}
             <td>${$(T.out)}</td>
             <td class="${totalSav >= 0 ? "p-text" : "n-text"}">${$(totalSav)}</td>
-            <td>${(totalPct * 100).toFixed(1)}%</td>
-            <td>${$((T.inc * S.s.target) / 100)}</td>
-            <td></td>
-            <td>${$(totalSav)}</td>
             <td>${$(T.dep)}</td>
-            <td>${$(totalSav - T.dep)}</td>
+            <td class="${totalRem >= 0 ? "p-text" : "n-text"}">${$(totalRem)}</td>
+            <td>${(totalPct * 100).toFixed(1)}%</td>
+            <td>${$(totalTg)}</td>
+            <td class="${totalVs >= 0 ? "p-text" : "n-text"}">${Math.abs(totalVs) < 0.005 ? "-" : $(totalVs)}</td>
+            <td>${$(totalRem)}</td>
           </tr>
         </tbody>
       </table>
@@ -756,18 +790,475 @@ function vSummary() {
   `;
 }
 
-function tsv() {
-  const R = calc();
-  const L = [
-    ["#", "Payday", "Days", "Income", ...OUT_KEYS, "Total spending", "Savings", "Savings %", "Target", "Cumulative", "Deposited", "To deposit"].join("\t")
+// =========================================================
+// Excel (.xlsx), CSV & TSV Export Center
+// =========================================================
+let activeExportFormat = "xlsx";
+
+function openExportModal(defaultFormat = "xlsx") {
+  const modal = document.getElementById("export-modal");
+  if (!modal) return;
+  const fnInput = document.getElementById("export-filename");
+  if (fnInput) fnInput.value = `Waypoint_Budget_${today()}`;
+  const msg = document.getElementById("export-msg");
+  if (msg) {
+    msg.textContent = "";
+    msg.className = "form-msg";
+  }
+  selectExportFormat(defaultFormat);
+  updateExportPreview();
+  modal.style.display = "flex";
+}
+
+function closeExportModal() {
+  const modal = document.getElementById("export-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function selectExportFormat(fmt) {
+  activeExportFormat = fmt;
+  document.querySelectorAll(".export-format-card").forEach((card) => {
+    card.classList.toggle("active", card.dataset.format === fmt);
+  });
+
+  const sheetsOpts = document.getElementById("export-sheets-options");
+  const csvTargetGroup = document.getElementById("export-csv-target-group");
+  const filenameGroup = document.getElementById("export-filename-group");
+  const submitLabel = document.getElementById("export-submit-label");
+
+  if (sheetsOpts) sheetsOpts.style.display = fmt === "xlsx" ? "grid" : "none";
+  if (csvTargetGroup) csvTargetGroup.style.display = fmt === "csv" ? "block" : "none";
+  if (filenameGroup) filenameGroup.style.display = fmt === "tsv" ? "none" : "block";
+
+  if (submitLabel) {
+    if (fmt === "xlsx") submitLabel.textContent = "Download Excel (.xlsx)";
+    else if (fmt === "csv") submitLabel.textContent = "Download CSV (.csv)";
+    else submitLabel.textContent = "Copy to Clipboard";
+  }
+  updateExportPreview();
+}
+
+function getFilteredExportData(scope) {
+  const allPeriods = calc();
+  const periods = scope === "current" && allPeriods[per] ? [allPeriods[per]] : allPeriods;
+  const txList = (scope === "current" ? S.tx.filter((t) => po(t.d) === per) : S.tx.slice()).sort((a, b) =>
+    a.d.localeCompare(b.d)
+  );
+  return { periods, txList };
+}
+
+function updateExportPreview() {
+  const banner = document.getElementById("export-stats-banner");
+  if (!banner) return;
+  const scope = document.getElementById("export-scope")?.value || "all";
+  const { periods, txList } = getFilteredExportData(scope);
+  const totalInc = periods.reduce((s, r) => s + r.inc, 0);
+  const totalOut = periods.reduce((s, r) => s + r.out, 0);
+  const totalDep = periods.reduce((s, r) => s + r.dep, 0);
+  const totalRem = totalInc - totalOut - totalDep;
+  banner.innerHTML = `
+    <span>Ready: <strong>${periods.length}</strong> ${periods.length === 1 ? "period" : "periods"} &middot; <strong>${txList.length}</strong> transactions</span>
+    <span>Remaining: <strong style="color:${totalRem >= 0 ? "var(--col-income)" : "var(--col-expense)"}">${$(totalRem)}</strong></span>
+  `;
+}
+
+function buildSummaryAoA(periods) {
+  const headers = [
+    "#",
+    "Payday",
+    "End Date",
+    "Days",
+    "Income ($)",
+    ...OUT_KEYS,
+    "Total Spent ($)",
+    "Net (Inc-Spent) ($)",
+    "Deposited ($)",
+    "Remaining ($)",
+    "Remaining %",
+    "Target ($)",
+    "vs Target ($)",
+    "Cumulative ($)"
   ];
-  R.forEach((r) =>
-    L.push([r.i + 1, r.a, dd(r.i), r.inc, ...r.c, r.out, r.sav, (r.pct * 100).toFixed(1), r.tg, r.cum, r.dep, r.gap].join("\t"))
+
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const T = { inc: 0, out: 0, dep: 0, c: OUT_KEYS.map(() => 0) };
+  const rows = [headers];
+
+  periods.forEach((r) => {
+    T.inc += r.inc;
+    T.out += r.out;
+    T.dep += r.dep;
+    r.c.forEach((v, k) => (T.c[k] += v));
+    rows.push([
+      r.i + 1,
+      r.a,
+      r.b,
+      dd(r.i),
+      round2(r.inc),
+      ...r.c.map((v) => round2(v)),
+      round2(r.out),
+      round2(r.sav),
+      round2(r.dep),
+      round2(r.rem),
+      Math.round(r.pct * 1000) / 1000,
+      round2(r.tg),
+      round2(r.vs),
+      round2(r.cum)
+    ]);
+  });
+
+  const totalSav = T.inc - T.out;
+  const totalRem = totalSav - T.dep;
+  const totalPct = T.inc ? totalRem / T.inc : 0;
+  const totalTg = (T.inc * S.s.target) / 100;
+  const totalVs = totalRem - totalTg;
+
+  rows.push([
+    "Grand Total",
+    "",
+    "",
+    periods.reduce((s, r) => s + dd(r.i), 0),
+    round2(T.inc),
+    ...T.c.map((v) => round2(v)),
+    round2(T.out),
+    round2(totalSav),
+    round2(T.dep),
+    round2(totalRem),
+    Math.round(totalPct * 1000) / 1000,
+    round2(totalTg),
+    round2(totalVs),
+    round2(totalRem)
+  ]);
+
+  return rows;
+}
+
+function buildTransactionsAoA(txList) {
+  const headers = ["Date", "Pay Period #", "Type", "Category", "Category (Khmer)", "Amount ($)", "Note"];
+  const typeLabel = { in: "Income", out: "Expense", sv: "Savings Deposit" };
+  const rows = [headers];
+  txList.forEach((t) => {
+    const pIdx = po(t.d);
+    const kh = CAT_META[t.c]?.kh || "";
+    rows.push([
+      t.d,
+      pIdx >= 0 ? pIdx + 1 : "-",
+      typeLabel[t.t] || t.t,
+      t.c,
+      kh,
+      Math.round((Number(t.a) || 0) * 100) / 100,
+      t.n || ""
+    ]);
+  });
+  return rows;
+}
+
+function buildExpenseDetailAoA(periods, txList) {
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const expenses = txList.filter((t) => t.t === "out");
+  const totalOut = expenses.reduce((s, t) => s + (Number(t.a) || 0), 0);
+  const headers = ["#", "Date", "Pay Period", "Category", "Category (Khmer)", "Amount ($)", "What Was Spent (Note / Detail)"];
+  const rows = [headers];
+  expenses.forEach((t, idx) => {
+    const pIdx = po(t.d);
+    const periodLabel = pIdx >= 0 ? `${pd(pIdx)} to ${pd(pIdx + 1)}` : "-";
+    const kh = CAT_META[t.c]?.kh || "";
+    rows.push([
+      idx + 1,
+      t.d,
+      periodLabel,
+      t.c,
+      kh,
+      r2(t.a),
+      t.n ? t.n : `${t.c} expense`
+    ]);
+  });
+  rows.push(["Total", "", `${periods.length} period(s)`, `${expenses.length} item(s)`, "", r2(totalOut), "Total exact expenses"]);
+  return rows;
+}
+
+function buildOverviewAoA(periods, txList) {
+  const T = periods.reduce(
+    (acc, r) => {
+      acc.inc += r.inc;
+      acc.out += r.out;
+      acc.dep += r.dep;
+      return acc;
+    },
+    { inc: 0, out: 0, dep: 0 }
+  );
+  const netSav = T.inc - T.out;
+  const rem = netSav - T.dep;
+  const rate = T.inc ? rem / T.inc : 0;
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+  return [
+    ["Waypoint Budget Export", ""],
+    ["Export Date", today()],
+    ["Account", currentUser && isOnline ? currentUser.email : "Offline LocalStorage"],
+    ["", ""],
+    ["Budget Settings", "Value"],
+    ["Savings Target (%)", (S.s.target || 20) / 100],
+    ["First Payday", S.s.start],
+    ["Configured Periods", S.s.n],
+    ["Exported Periods", periods.length],
+    ["Exported Transactions", txList.length],
+    ["", ""],
+    ["Financial Totals", "Amount ($)"],
+    ["Total Income", r2(T.inc)],
+    ["Total Spent", r2(T.out)],
+    ["Net (Income - Spent)", r2(netSav)],
+    ["Total Deposited to Savings", r2(T.dep)],
+    ["Remaining (After Savings)", r2(rem)],
+    ["Overall Remaining Rate (%)", Math.round(rate * 1000) / 1000]
+  ];
+}
+
+function calcAutoColWidths(aoa) {
+  const colWidths = [];
+  aoa.forEach((row) => {
+    row.forEach((val, idx) => {
+      const len = String(val ?? "").length;
+      colWidths[idx] = Math.max(colWidths[idx] || 8, Math.min(len + 4, 34));
+    });
+  });
+  return colWidths.map((wch) => ({ wch }));
+}
+
+function formatXlsxSheet(ws, aoa, { moneyCols = [], pctCols = [] } = {}) {
+  ws["!cols"] = calcAutoColWidths(aoa);
+  if (!ws["!ref"] || typeof XLSX === "undefined") return;
+  const range = XLSX.utils.decode_range(ws["!ref"]);
+  for (let R = 1; R <= range.e.r; R++) {
+    moneyCols.forEach((C) => {
+      const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+      if (cell && typeof cell.v === "number") cell.z = "$#,##0.00";
+    });
+    pctCols.forEach((C) => {
+      const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+      if (cell && typeof cell.v === "number") cell.z = "0.0%";
+    });
+  }
+}
+
+function triggerFileDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+function buildSpreadsheetMLFallback(sheets) {
+  const xmlEsc = (v) =>
+    String(v ?? "").replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&apos;", '"': "&quot;" }[c]));
+  const wsXml = sheets
+    .map(({ name, rows }) => {
+      const rowsXml = rows
+        .map((row, rIdx) => {
+          const cells = row
+            .map((val) => {
+              const isNum = typeof val === "number" && Number.isFinite(val);
+              const style = rIdx === 0 ? ' ss:StyleID="hdr"' : "";
+              return `<Cell${style}><Data ss:Type="${isNum ? "Number" : "String"}">${xmlEsc(val)}</Data></Cell>`;
+            })
+            .join("");
+          return `<Row>${cells}</Row>`;
+        })
+        .join("");
+      return `<Worksheet ss:Name="${xmlEsc(name)}"><Table>${rowsXml}</Table></Worksheet>`;
+    })
+    .join("");
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="hdr"><Font ss:Bold="1"/></Style>
+ </Styles>
+ ${wsXml}
+</Workbook>`;
+}
+
+function sanitizeExportFilename(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .replace(/\.(xlsx|xls|csv)$/i, "")
+    .replace(/[\\/:*?"<>|]+/g, "_");
+  return cleaned || `Waypoint_Budget_${today()}`;
+}
+
+async function executeExport() {
+  const scope = document.getElementById("export-scope")?.value || "all";
+  const rawName = document.getElementById("export-filename")?.value;
+  const baseName = sanitizeExportFilename(rawName);
+  const msg = document.getElementById("export-msg");
+  const btn = document.getElementById("export-submit-btn");
+
+  if (msg) {
+    msg.textContent = "";
+    msg.className = "form-msg";
+  }
+
+  if (activeExportFormat === "tsv") {
+    const ok = await tsv(scope);
+    if (ok) closeExportModal();
+    return;
+  }
+
+  const { periods, txList } = getFilteredExportData(scope);
+
+  if (activeExportFormat === "csv") {
+    const target = document.getElementById("export-csv-target")?.value || "summary";
+    const rows = target === "transactions" ? buildTransactionsAoA(txList) : buildSummaryAoA(periods);
+    const csvCell = (val) => {
+      const s = String(val ?? "");
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvBody = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF" + csvBody], { type: "text/csv;charset=utf-8;" });
+    const filename = `${baseName}_${target}.csv`;
+    triggerFileDownload(blob, filename);
+    closeExportModal();
+    showToast(`Downloaded ${filename} (${rows.length - 1} rows).`, "success", "CSV Exported");
+    return;
+  }
+
+  // Excel (.xlsx)
+  const incSummary = document.getElementById("exp-inc-summary")?.checked;
+  const incExpenses = document.getElementById("exp-inc-expenses")?.checked;
+  const incTx = document.getElementById("exp-inc-tx")?.checked;
+  const incOverview = document.getElementById("exp-inc-overview")?.checked;
+
+  if (!incSummary && !incExpenses && !incTx && !incOverview) {
+    if (msg) {
+      msg.textContent = "Please select at least one sheet to include.";
+      msg.className = "form-msg err";
+    }
+    showToast("Please select at least one sheet to export.", "warning", "No Sheet Selected");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  try {
+    const sheets = [];
+    if (incSummary) sheets.push({ name: "Summary", rows: buildSummaryAoA(periods) });
+    if (incExpenses) sheets.push({ name: "Expenses Detail", rows: buildExpenseDetailAoA(periods, txList) });
+    if (incTx) sheets.push({ name: "Transactions", rows: buildTransactionsAoA(txList) });
+    if (incOverview) sheets.push({ name: "Overview", rows: buildOverviewAoA(periods, txList) });
+
+    if (typeof XLSX !== "undefined") {
+      const wb = XLSX.utils.book_new();
+      sheets.forEach(({ name, rows }) => {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        if (name === "Summary") {
+          // Col 4..17 are money except Col 18 which is Remaining %, then Col 19..21 are money
+          const moneyCols = [4];
+          for (let i = 0; i < OUT_KEYS.length; i++) moneyCols.push(5 + i);
+          const afterCat = 5 + OUT_KEYS.length;
+          moneyCols.push(afterCat, afterCat + 1, afterCat + 2, afterCat + 3);
+          const pctCol = afterCat + 4;
+          moneyCols.push(afterCat + 5, afterCat + 6, afterCat + 7);
+          formatXlsxSheet(ws, rows, { moneyCols, pctCols: [pctCol] });
+        } else if (name === "Expenses Detail") {
+          formatXlsxSheet(ws, rows, { moneyCols: [5] });
+        } else if (name === "Transactions") {
+          formatXlsxSheet(ws, rows, { moneyCols: [5] });
+        } else {
+          ws["!cols"] = calcAutoColWidths(rows);
+        }
+        XLSX.utils.book_append_sheet(wb, ws, name);
+      });
+
+      const filename = `${baseName}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      closeExportModal();
+      showToast(
+        `Saved ${filename} with ${sheets.length} ${sheets.length === 1 ? "sheet" : "sheets"}.`,
+        "success",
+        "Excel Export Complete"
+      );
+    } else {
+      // Offline fallback when SheetJS CDN is unavailable
+      const xml = buildSpreadsheetMLFallback(sheets);
+      const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const filename = `${baseName}.xls`;
+      triggerFileDownload(blob, filename);
+      closeExportModal();
+      showToast(
+        `Offline mode: saved ${filename} (Excel-compatible XML).`,
+        "warning",
+        "Excel Exported (Offline)"
+      );
+    }
+  } catch (err) {
+    console.error("Export failed:", err);
+    if (msg) {
+      msg.textContent = "Export error: " + (err.message || "Unknown error");
+      msg.className = "form-msg err";
+    }
+    showToast("Could not export Excel file: " + (err.message || "Unknown error"), "error", "Export Failed");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(ta);
+  if (!ok) throw new Error("Clipboard permission denied");
+}
+
+async function tsv(scope = "all") {
+  const { periods } = getFilteredExportData(scope);
+  const L = [
+    ["#", "Payday", "Days", "Income", ...OUT_KEYS, "Total spending", "Net", "Deposited", "Remaining", "Remaining %", "Target", "vs Target", "Cumulative"].join("\t")
+  ];
+  periods.forEach((r) =>
+    L.push(
+      [
+        r.i + 1,
+        r.a,
+        dd(r.i),
+        r.inc,
+        ...r.c,
+        r.out,
+        r.sav,
+        r.dep,
+        r.rem,
+        (r.pct * 100).toFixed(1) + "%",
+        r.tg,
+        r.vs,
+        r.cum
+      ].join("\t")
+    )
   );
   const x = L.join("\n");
-  (navigator.clipboard ? navigator.clipboard.writeText(x) : Promise.reject())
-    .then(() => alert("Summary copied to clipboard! Paste directly into Excel."))
-    .catch(() => alert("Could not access clipboard. Please copy manually."));
+  try {
+    await copyTextToClipboard(x);
+    showToast("Summary copied to clipboard! Paste directly into Excel.", "success", "Copied for Excel");
+    return true;
+  } catch (err) {
+    showToast("Could not access clipboard. Try downloading .xlsx or .csv instead.", "error", "Copy Failed");
+    return false;
+  }
 }
 
 // =========================================================
@@ -799,7 +1290,22 @@ function vSettings() {
           <label>Number of Pay Periods (Months) · ចំនួនខែ</label>
           <input type="number" id="sn" value="${S.s.n}" min="1" max="60">
         </div>
-        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        <div class="setting-toggle-row">
+          <div>
+            <div style="font-weight:600;font-size:13px;color:var(--tx-primary);">Auto Monthly Expense Alert · ជូនដំណឹងប្រចាំខែ</div>
+            <div style="font-size:11.5px;color:var(--tx-muted);">Automatically show full expense report on the 2nd of the next month</div>
+          </div>
+          <input type="checkbox" id="s-auto-alert" ${S.s.autoMonthlyAlert !== false ? "checked" : ""}>
+        </div>
+        <div class="form-group">
+          <label>Monthly Report Alert Day (of next month) · ថ្ងៃជូនដំណឹង</label>
+          <input type="number" id="s-alert-day" value="${Number(S.s.alertDay) || 2}" min="1" max="28">
+        </div>
+        <div class="page-actions" style="margin-top:6px;">
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          <button class="btn btn-ghost" onclick="openMonthlyReportModal(Math.max(0, (per || 0) - 1), false)">Preview Expense Report</button>
+          <button class="btn btn-ghost" onclick="requestBrowserNotificationPermission()">Enable Alerts</button>
+        </div>
         <div id="settings-msg" class="form-msg"></div>
       </div>
 
@@ -814,8 +1320,12 @@ function vSettings() {
           <label>Data Backup Payload (JSON)</label>
           <textarea id="bk" rows="4" readonly style="font-family:monospace;font-size:11px;">${esc(JSON.stringify(S))}</textarea>
         </div>
-        <div style="display:flex;gap:10px;">
-          <button class="btn btn-ghost" onclick="navigator.clipboard.writeText(document.getElementById('bk').value);alert('Backup copied!');">Copy Backup</button>
+        <div class="page-actions">
+          <button class="btn btn-success" onclick="openExportModal('xlsx')">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+            <span>Export Excel</span>
+          </button>
+          <button class="btn btn-ghost" onclick="copyBackupPayload()">Copy Backup</button>
           <button class="btn btn-ghost" onclick="restoreFromPrompt()">Restore Data</button>
         </div>
       </div>
@@ -823,10 +1333,25 @@ function vSettings() {
   `;
 }
 
+async function copyBackupPayload() {
+  const bk = document.getElementById("bk");
+  if (!bk) return;
+  try {
+    await copyTextToClipboard(bk.value);
+    showToast("JSON backup payload copied to clipboard.", "success", "Backup Copied");
+  } catch (e) {
+    showToast("Could not copy backup automatically. Please select and copy the text box.", "error", "Copy Failed");
+  }
+}
+
 async function saveSettings() {
   S.s.target = +document.getElementById("sg").value || 20;
   S.s.start = document.getElementById("ss").value || S.s.start;
   S.s.n = Math.min(60, Math.max(1, +document.getElementById("sn").value || 14));
+  const autoEl = document.getElementById("s-auto-alert");
+  const dayEl = document.getElementById("s-alert-day");
+  if (autoEl) S.s.autoMonthlyAlert = !!autoEl.checked;
+  if (dayEl) S.s.alertDay = Math.min(28, Math.max(1, +dayEl.value || 2));
   const msg = document.getElementById("settings-msg");
 
   if (isOnline) {
@@ -836,19 +1361,30 @@ async function saveSettings() {
       await sbSaveProfile(S.s);
       msg.textContent = "Settings saved successfully!";
       msg.className = "form-msg ok";
+      showToast("Settings saved and synced to cloud.", "success", "Settings Saved");
     } catch (err) {
       msg.textContent = "Error saving: " + err.message;
       msg.className = "form-msg err";
+      showToast("Error saving settings: " + err.message, "error", "Save Failed");
     }
   } else {
     saveLocal();
     msg.textContent = "Settings saved locally!";
     msg.className = "form-msg ok";
+    showToast("Settings saved locally.", "success", "Settings Saved");
   }
 }
 
 async function restoreFromPrompt() {
-  const text = prompt("Paste your JSON backup text here:");
+  const text = await showAppDialog({
+    title: "Restore Backup · ស្ដារទិន្នន័យ",
+    message: "Paste your JSON backup text below to restore your pay periods and transactions.",
+    type: "info",
+    isPrompt: true,
+    showCancel: true,
+    confirmText: "Restore Data",
+    placeholder: '{"s": {...}, "tx": [...]}'
+  });
   if (!text) return;
   try {
     const o = JSON.parse(text);
@@ -862,10 +1398,12 @@ async function restoreFromPrompt() {
       }
       per = null;
       draw();
-      alert("Data restored successfully!");
+      showToast("Your budget data has been restored.", "success", "Data Restored");
+    } else {
+      showToast("Backup JSON is missing required fields.", "error", "Invalid Backup");
     }
   } catch (e) {
-    alert("Invalid backup JSON.");
+    showToast("Invalid backup JSON format.", "error", "Restore Failed");
   }
 }
 
@@ -966,6 +1504,7 @@ async function submitModalEntry() {
     per = po(d);
     closeAddModal();
     draw();
+    showToast(`${entry.c} (${$(entry.a)}) added.`, "success", "Transaction Saved");
   } catch (err) {
     msg.textContent = "Error: " + (err.message || "Failed to save");
     msg.className = "form-msg err";
@@ -975,19 +1514,30 @@ async function submitModalEntry() {
 }
 
 async function delTx(id) {
-  if (!confirm("Are you sure you want to delete this transaction?")) return;
+  const confirmed = await showAppDialog({
+    title: "Delete Transaction · លុបប្រតិបត្តិការ",
+    message: "Are you sure you want to delete this transaction? This action cannot be undone.",
+    type: "danger",
+    showCancel: true,
+    confirmText: "Delete",
+    cancelText: "Keep"
+  });
+  if (!confirmed) return;
+
   if (isOnline) {
     try {
       await sbDeleteTransaction(id);
       S.tx = S.tx.filter((t) => t.id !== id);
       draw();
+      showToast("Transaction removed.", "info", "Deleted");
     } catch (err) {
-      alert("Error deleting: " + err.message);
+      showToast("Error deleting: " + err.message, "error", "Delete Failed");
     }
   } else {
     S.tx = S.tx.filter((t) => t.id !== id);
     saveLocal();
     draw();
+    showToast("Transaction removed.", "info", "Deleted");
   }
 }
 
@@ -1037,6 +1587,7 @@ function useOffline() {
   document.getElementById("auth-screen").style.display = "none";
   document.getElementById("app").style.display = "flex";
   draw();
+  checkMonthlyExpenseAlert();
 }
 
 function updateUserDisplay() {
@@ -1105,7 +1656,7 @@ function handleAvatarUpload(event) {
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
-    alert("Please select a valid image file.");
+    showToast("Please select a valid image file (PNG, JPG, WebP).", "warning", "Invalid File");
     return;
   }
 
@@ -1185,6 +1736,7 @@ async function handleLogout() {
         console.warn("Could not load cloud data:", e);
       }
       draw();
+      checkMonthlyExpenseAlert();
       return;
     }
   } catch (e) {}
@@ -1205,6 +1757,7 @@ async function handleLogout() {
         S.tx = transactions;
       } catch (e) {}
       draw();
+      checkMonthlyExpenseAlert();
     }
   });
 })();
@@ -1232,10 +1785,465 @@ function triggerPwaInstall() {
       deferredInstallPrompt = null;
     });
   } else {
-    // If iOS Safari or browser without prompt, show instructions
-    alert("To install this app on your phone:\n\n• On iPhone (Safari): Tap the Share button (bottom center) and choose 'Add to Home Screen'.\n\n• On Android (Chrome): Tap the 3 dots menu and choose 'Install app' or 'Add to Home screen'.");
+    // If iOS Safari or browser without prompt, show instructions in custom dialog
+    showAppDialog({
+      title: "Install Waypoint Budget",
+      message:
+        "To install this app on your phone:\n\n• On iPhone (Safari): Tap the Share button (bottom center) and choose 'Add to Home Screen'.\n\n• On Android (Chrome): Tap the 3 dots menu and choose 'Install app' or 'Add to Home screen'.",
+      type: "info",
+      confirmText: "Got it"
+    });
   }
 }
+
+// =========================================================
+// Custom UI Alerts, Confirm Dialogs & Toast Notifications
+// =========================================================
+let uiDialogResolver = null;
+let uiDialogIsPrompt = false;
+
+function getAlertIconSvg(type) {
+  if (type === "success") {
+    return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`;
+  }
+  if (type === "danger" || type === "error") {
+    return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>`;
+  }
+  if (type === "warning") {
+    return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>`;
+}
+
+function showToast(message, type = "info", title = "", duration = 3800) {
+  const container = document.getElementById("toast-container");
+  if (!container) return;
+
+  const defaultTitles = {
+    success: "Success",
+    error: "Error",
+    warning: "Notice",
+    info: "Info"
+  };
+  const toastTitle = title || defaultTitles[type] || "Notice";
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <div class="toast-icon">${getAlertIconSvg(type)}</div>
+    <div class="toast-body">
+      <div class="toast-title">${esc(toastTitle)}</div>
+      <div class="toast-msg">${esc(message)}</div>
+    </div>
+    <button type="button" class="toast-close" aria-label="Dismiss">&times;</button>
+  `;
+
+  const removeToast = () => {
+    if (!toast.parentNode) return;
+    toast.classList.add("hiding");
+    setTimeout(() => toast.remove(), 200);
+  };
+
+  toast.querySelector(".toast-close").onclick = removeToast;
+  container.appendChild(toast);
+
+  if (duration > 0) {
+    setTimeout(removeToast, duration);
+  }
+}
+
+function showAppDialog({
+  title = "Notice",
+  message = "",
+  type = "info",
+  confirmText = "OK",
+  cancelText = "Cancel",
+  showCancel = false,
+  isPrompt = false,
+  placeholder = ""
+} = {}) {
+  const modal = document.getElementById("ui-dialog-modal");
+  if (!modal) return Promise.resolve(false);
+
+  const iconEl = document.getElementById("ui-dialog-icon");
+  const titleEl = document.getElementById("ui-dialog-title");
+  const msgEl = document.getElementById("ui-dialog-message");
+  const inputWrap = document.getElementById("ui-dialog-input-wrap");
+  const inputEl = document.getElementById("ui-dialog-input");
+  const cancelBtn = document.getElementById("ui-dialog-cancel");
+  const confirmBtn = document.getElementById("ui-dialog-confirm");
+
+  iconEl.className = `modal-header-icon ${type}`;
+  iconEl.innerHTML = getAlertIconSvg(type);
+  titleEl.textContent = title;
+  msgEl.textContent = message;
+
+  uiDialogIsPrompt = !!isPrompt;
+  inputWrap.style.display = isPrompt ? "block" : "none";
+  if (isPrompt) {
+    inputEl.value = "";
+    inputEl.placeholder = placeholder || "";
+  }
+
+  cancelBtn.style.display = showCancel ? "inline-flex" : "none";
+  cancelBtn.textContent = cancelText;
+  confirmBtn.textContent = confirmText;
+  confirmBtn.className = `btn ${type === "danger" ? "btn-danger" : type === "success" ? "btn-success" : "btn-primary"}`;
+
+  modal.style.display = "flex";
+  if (isPrompt) setTimeout(() => inputEl.focus(), 50);
+
+  return new Promise((resolve) => {
+    uiDialogResolver = resolve;
+  });
+}
+
+function resolveUiDialog(confirmed) {
+  const modal = document.getElementById("ui-dialog-modal");
+  const inputEl = document.getElementById("ui-dialog-input");
+  if (modal) modal.style.display = "none";
+  if (uiDialogResolver) {
+    const resolve = uiDialogResolver;
+    uiDialogResolver = null;
+    if (uiDialogIsPrompt) {
+      resolve(confirmed ? inputEl.value.trim() : null);
+    } else {
+      resolve(!!confirmed);
+    }
+  }
+}
+
+// =========================================================
+// Monthly Expense Report & 2nd-of-Month Automation Alert
+// =========================================================
+let activeReportPeriod = 0;
+let activeReportAutoKey = null;
+let reportSearchQuery = "";
+let reportSortMode = "date";
+
+function getMonthlyAlertSeenKey(periodEnd) {
+  return `wb_monthly_alert_seen_${currentUser?.id || "guest"}_${periodEnd}`;
+}
+
+function getDueMonthlyReportPeriod(nowStr = today()) {
+  if (S.s?.autoMonthlyAlert === false) return null;
+  const periods = calc();
+  if (!periods.length) return null;
+
+  const alertDay = Math.min(28, Math.max(1, Number(S.s?.alertDay) || 2));
+  const nowDay = Number(nowStr.split("-")[2]);
+
+  // Completed periods whose end date (typically the 2nd of the next month) has arrived
+  const completed = periods.filter((r) => {
+    const hasActivity = r.inc > 0 || r.out > 0 || r.dep > 0;
+    return r.b <= nowStr && (hasActivity || nowDay === alertDay);
+  });
+
+  if (!completed.length) return null;
+  const latest = completed[completed.length - 1];
+  try {
+    if (localStorage.getItem(getMonthlyAlertSeenKey(latest.b)) === "1") return null;
+  } catch (e) {}
+  return latest;
+}
+
+function checkMonthlyExpenseAlert() {
+  const due = getDueMonthlyReportPeriod();
+  if (!due) return;
+
+  openMonthlyReportModal(due.i, true);
+  showToast(
+    `Monthly expense report ready for ${fd(due.a)} → ${fd(due.b)} (Total Spent: ${$(due.out)}).`,
+    "warning",
+    "Monthly Report Alert",
+    6500
+  );
+
+  if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+    try {
+      new Notification("Waypoint Budget · Monthly Expense Report", {
+        body: `Period ${fd(due.a)} → ${fd(due.b)}: Spent ${$(due.out)}, Remaining ${$(due.rem)}.`,
+        icon: "/icons/icon-192.png"
+      });
+    } catch (e) {}
+  }
+}
+
+async function requestBrowserNotificationPermission() {
+  if (typeof Notification === "undefined") {
+    showToast("Browser notifications are not supported on this device.", "warning", "Not Supported");
+    return;
+  }
+  if (Notification.permission === "granted") {
+    showToast("Monthly browser alerts are already enabled!", "success", "Alerts Active");
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      showToast("Alerts enabled! You will be notified when monthly reports are ready.", "success", "Alerts Enabled");
+    } else {
+      showToast("Notification permission was not granted. In-app alerts on the 2nd will still work.", "info", "In-App Alerts Active");
+    }
+  } catch (e) {
+    showToast("Could not request notification permission.", "error", "Permission Error");
+  }
+}
+
+function getPeriodExpenseBreakdown(periodIdx) {
+  const periods = calc();
+  const r = periods[periodIdx] || { i: 0, a: pd(0), b: pd(1), inc: 0, out: 0, sav: 0, dep: 0, rem: 0, c: OUT_KEYS.map(() => 0) };
+  const expenses = S.tx
+    .filter((t) => t.t === "out" && po(t.d) === periodIdx)
+    .slice();
+
+  const catTotals = OUT_KEYS.map((name, idx) => {
+    const items = expenses.filter((t) => t.c === name || (idx === 9 && !OUT_KEYS.includes(t.c)));
+    const amount = r.c[idx] || 0;
+    return {
+      name,
+      meta: CAT_META[name],
+      amount,
+      count: items.length,
+      pct: r.out > 0 ? (amount / r.out) * 100 : 0
+    };
+  })
+    .filter((c) => c.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+
+  return { r, expenses, catTotals };
+}
+
+function openMonthlyReportModal(periodIdx = 0, isAutoTriggered = false) {
+  const modal = document.getElementById("monthly-report-modal");
+  if (!modal) return;
+  const maxIdx = Math.max(0, (S.s?.n || 1) - 1);
+  activeReportPeriod = Math.min(maxIdx, Math.max(0, Number(periodIdx) || 0));
+  reportSearchQuery = "";
+
+  const R = calc()[activeReportPeriod];
+  activeReportAutoKey = isAutoTriggered && R ? R.b : null;
+
+  const badge = document.getElementById("monthly-report-auto-badge");
+  if (badge) {
+    const alertDay = Number(S.s?.alertDay) || 2;
+    badge.textContent = `Auto Alert · Day ${alertDay}`;
+    badge.style.display = isAutoTriggered ? "inline-block" : "none";
+  }
+
+  renderMonthlyReportContent();
+  modal.style.display = "flex";
+}
+
+function closeMonthlyReportModal(markSeen = false) {
+  const modal = document.getElementById("monthly-report-modal");
+  if (modal) modal.style.display = "none";
+  const R = calc()[activeReportPeriod];
+  if ((markSeen || activeReportAutoKey) && R) {
+    try {
+      localStorage.setItem(getMonthlyAlertSeenKey(activeReportAutoKey || R.b), "1");
+    } catch (e) {}
+  }
+  activeReportAutoKey = null;
+}
+
+function renderMonthlyReportContent() {
+  const body = document.getElementById("monthly-report-body");
+  const subtitle = document.getElementById("monthly-report-subtitle");
+  if (!body) return;
+
+  const { r, expenses, catTotals } = getPeriodExpenseBreakdown(activeReportPeriod);
+  if (subtitle) {
+    subtitle.textContent = `Pay Period #${r.i + 1}: ${fd(r.a)} → ${fd(r.b)} · Exact Expenses Breakdown`;
+  }
+
+  const q = reportSearchQuery.toLowerCase();
+  const filteredExpenses = expenses
+    .filter((t) => !q || t.c.toLowerCase().includes(q) || (t.n && t.n.toLowerCase().includes(q)) || t.d.includes(q))
+    .sort((a, b) => (reportSortMode === "amount" ? b.a - a.a : b.d.localeCompare(a.d)));
+
+  const periodOptions = Array.from({ length: S.s.n }, (_, i) => {
+    return `<option value="${i}" ${i === activeReportPeriod ? "selected" : ""}>#${i + 1}: ${fd(pd(i))} → ${fd(pd(i + 1))}</option>`;
+  }).join("");
+
+  body.innerHTML = `
+    <div class="report-toolbar">
+      <select onchange="activeReportPeriod=+this.value;renderMonthlyReportContent()">
+        ${periodOptions}
+      </select>
+      <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;min-width:200px;">
+        <input type="text" placeholder="Filter by item, category, note..." value="${esc(reportSearchQuery)}" oninput="reportSearchQuery=this.value;renderMonthlyReportContent()">
+        <select style="min-width:130px;" onchange="reportSortMode=this.value;renderMonthlyReportContent()">
+          <option value="date" ${reportSortMode === "date" ? "selected" : ""}>Sort: Date</option>
+          <option value="amount" ${reportSortMode === "amount" ? "selected" : ""}>Sort: Highest $</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="report-kpi-grid">
+      <div class="report-kpi">
+        <span class="report-kpi-label">Income</span>
+        <span class="report-kpi-val" style="color:var(--col-income)">${$(r.inc)}</span>
+      </div>
+      <div class="report-kpi spent-focus">
+        <span class="report-kpi-label">Total Spent (${expenses.length})</span>
+        <span class="report-kpi-val" style="color:var(--col-expense)">${$(r.out)}</span>
+      </div>
+      <div class="report-kpi">
+        <span class="report-kpi-label">Deposited</span>
+        <span class="report-kpi-val" style="color:var(--col-amber)">${$(r.dep)}</span>
+      </div>
+      <div class="report-kpi">
+        <span class="report-kpi-label">Remaining</span>
+        <span class="report-kpi-val" style="color:${r.rem >= 0 ? "var(--col-savings)" : "var(--col-expense)"}">${$(r.rem)}</span>
+      </div>
+    </div>
+
+    <div class="report-section-title">
+      <span>Spending by Category · ចំណាយតាមប្រភេទ</span>
+      <span>${catTotals.length} ${catTotals.length === 1 ? "category" : "categories"}</span>
+    </div>
+    <div class="report-cat-list">
+      ${
+        catTotals.length
+          ? catTotals
+              .map(
+                (c) => `
+        <div class="report-cat-item">
+          <div class="report-cat-top">
+            <div class="report-cat-left">
+              <div class="cat-icon-badge" style="background:${c.meta.bg};color:${c.meta.color};">
+                ${getSvg(c.meta.icon)}
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--tx-primary);">${c.name} · ${c.meta.kh}</div>
+                <div style="font-size:11px;color:var(--tx-muted);">${c.count} ${c.count === 1 ? "expense" : "expenses"} &middot; ${c.pct.toFixed(1)}% of spending</div>
+              </div>
+            </div>
+            <div style="font-size:14px;font-weight:700;color:var(--tx-primary);">${$(c.amount)}</div>
+          </div>
+          <div class="report-cat-bar-track">
+            <div class="report-cat-bar-fill" style="width:${Math.min(100, c.pct).toFixed(1)}%;background:${c.meta.color};"></div>
+          </div>
+        </div>
+      `
+              )
+              .join("")
+          : '<p style="color:var(--tx-muted);font-size:12.5px;padding:10px 0;">No expenses recorded for this period.</p>'
+      }
+    </div>
+
+    <div class="report-section-title">
+      <span>What Exactly Was Spent · បញ្ជីចំណាយលម្អិត</span>
+      <span>${filteredExpenses.length} of ${expenses.length} items</span>
+    </div>
+    <div class="report-expense-table-wrap">
+      ${
+        filteredExpenses.length
+          ? `<table class="report-expense-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>What Was Spent (Note)</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredExpenses
+                  .map((t) => {
+                    const kh = CAT_META[t.c]?.kh || "";
+                    return `
+                  <tr>
+                    <td style="white-space:nowrap;color:var(--tx-secondary);">${fd(t.d)}</td>
+                    <td style="white-space:nowrap;"><strong>${esc(t.c)}</strong>${kh ? ` <span style="font-size:11px;color:var(--tx-muted);">· ${kh}</span>` : ""}</td>
+                    <td style="color:${t.n ? "var(--tx-primary)" : "var(--tx-muted)"};">${t.n ? esc(t.n) : "No description"}</td>
+                    <td style="font-weight:700;color:var(--col-expense);white-space:nowrap;">-${$(t.a)}</td>
+                  </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>`
+          : '<p style="color:var(--tx-muted);font-size:12.5px;padding:18px;text-align:center;">No matching expenses found.</p>'
+      }
+    </div>
+  `;
+}
+
+function buildSinglePeriodReportSheets(periodIdx) {
+  const { r, expenses, catTotals } = getPeriodExpenseBreakdown(periodIdx);
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+  const breakdownAoA = [
+    ["Monthly Expense Report", `${r.a} to ${r.b}`],
+    ["Pay Period #", r.i + 1],
+    ["Generated On", today()],
+    ["", ""],
+    ["Period Totals", "Amount ($)"],
+    ["Income", r2(r.inc)],
+    ["Total Spent", r2(r.out)],
+    ["Deposited to Savings", r2(r.dep)],
+    ["Remaining (After Savings)", r2(r.rem)],
+    ["", ""],
+    ["Category", "Khmer", "Items", "% of Spending", "Amount ($)"]
+  ];
+
+  catTotals.forEach((c) => {
+    breakdownAoA.push([c.name, c.meta.kh, c.count, Math.round(c.pct * 10) / 1000, r2(c.amount)]);
+  });
+  breakdownAoA.push(["Total Spent", "", expenses.length, expenses.length ? 1 : 0, r2(r.out)]);
+
+  const itemizedAoA = buildExpenseDetailAoA([r], expenses.slice().sort((a, b) => a.d.localeCompare(b.d)));
+  return { r, breakdownAoA, itemizedAoA };
+}
+
+function exportMonthlyReportXlsx() {
+  const { r, breakdownAoA, itemizedAoA } = buildSinglePeriodReportSheets(activeReportPeriod);
+  const baseName = sanitizeExportFilename(`Expense_Report_${r.a}_to_${r.b}`);
+  const sheets = [
+    { name: "Expense Breakdown", rows: breakdownAoA },
+    { name: "Itemized Expenses", rows: itemizedAoA }
+  ];
+
+  if (typeof XLSX !== "undefined") {
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.aoa_to_sheet(breakdownAoA);
+    formatXlsxSheet(ws1, breakdownAoA, { moneyCols: [1, 4], pctCols: [3] });
+    const ws2 = XLSX.utils.aoa_to_sheet(itemizedAoA);
+    formatXlsxSheet(ws2, itemizedAoA, { moneyCols: [5] });
+    XLSX.utils.book_append_sheet(wb, ws1, "Expense Breakdown");
+    XLSX.utils.book_append_sheet(wb, ws2, "Itemized Expenses");
+    const filename = `${baseName}.xlsx`;
+    XLSX.writeFile(wb, filename);
+    showToast(`Exported ${filename}!`, "success", "Monthly Report Saved");
+  } else {
+    const xml = buildSpreadsheetMLFallback(sheets);
+    const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const filename = `${baseName}.xls`;
+    triggerFileDownload(blob, filename);
+    showToast(`Offline mode: exported ${filename}.`, "warning", "Monthly Report Saved");
+  }
+}
+
+function exportMonthlyReportCsv() {
+  const { r, itemizedAoA } = buildSinglePeriodReportSheets(activeReportPeriod);
+  const csvCell = (val) => {
+    const s = String(val ?? "");
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csvBody = itemizedAoA.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const filename = sanitizeExportFilename(`Expense_Report_${r.a}_to_${r.b}`) + ".csv";
+  triggerFileDownload(new Blob(["\uFEFF" + csvBody], { type: "text/csv;charset=utf-8;" }), filename);
+  showToast(`Downloaded ${filename}.`, "success", "CSV Report Saved");
+}
+
+// Re-check every minute in case the user keeps the app open across midnight into the 2nd
+setInterval(() => {
+  const appEl = document.getElementById("app");
+  if (appEl && appEl.style.display !== "none") {
+    checkMonthlyExpenseAlert();
+  }
+}, 60000);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
